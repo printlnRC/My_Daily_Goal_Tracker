@@ -23,12 +23,17 @@ export function useGoalGraph() {
     setLoading(true);
     try {
       const [totals, completed] = await goalService.getGraph(priorityFilter);
-      const weeklyData = Object.entries(DAYS_MAP).map(([key, day]) => ({
-        day: day.label,
-        qty: totals.find((item) => item.day === key)?._count.day ?? 0,
-        completed: completed.find((item) => item.day === key)?._count.day ?? 0,
-        order: day.order,
-      }));
+      const weeklyData = Object.entries(DAYS_MAP).map(([key, day]) => {
+        const qty = totals.find((item) => item.day === key)?._count.day ?? 0;
+        const completedCount = completed.find((item) => item.day === key)?._count.day ?? 0;
+
+        return {
+          day: day.label,
+          qty,
+          completed: Math.min(completedCount, qty),
+          order: day.order,
+        };
+      });
       setGraphData(weeklyData);
     } finally {
       setLoading(false);

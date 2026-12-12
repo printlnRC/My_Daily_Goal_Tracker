@@ -93,20 +93,20 @@ export default function GoalGraph({
             />
             <Legend verticalAlign="top" height={36} />
             <Area
-              name="Objectifs non terminés"
-              type="monotone"
-              dataKey="qty"
-              stroke="#1F2A2A"
-              fillOpacity={1}
-              fill="url(#colorQty)"
-            />
-            <Area
               name="Objectifs terminés"
-              type="monotone"
+              type="linear"
               dataKey="completed"
               stroke="#2E8B57"
               fillOpacity={1}
               fill="url(#colorCompleted)"
+            />
+            <Area
+              name="Objectifs non terminés"
+              type="linear"
+              dataKey="qty"
+              stroke="#1F2A2A"
+              fillOpacity={1}
+              fill="url(#colorQty)"
             />
           </AreaChart>
         </ResponsiveContainer>
