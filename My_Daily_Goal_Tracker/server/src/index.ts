@@ -5,8 +5,10 @@ import express from 'express';
 import cors from 'cors';
 import goalRoutes from './routes/goal.routes.js';
 import authRoutes from './routes/auth.routes.js';
-import { getJwtSecret } from './lib/auth.js';
 import badgeRoutes from './routes/badge.routes.js';
+import noteRoutes from './routes/note.routes.js';
+import { getJwtSecret } from './lib/auth.js';
+
 import { startBadgeScheduler } from './lib/badgeScheduler.js';
 
 const app = express();
@@ -32,6 +34,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/goals', goalRoutes);
 app.use('/api/badges', badgeRoutes);
+app.use('/api/notes', noteRoutes);
 
 app.get('/', (req, res) => {
   res.send('Le serveur de Goal Tracker est en ligne ! 🚀');
