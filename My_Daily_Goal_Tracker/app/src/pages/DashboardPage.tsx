@@ -11,7 +11,9 @@ import { toast } from 'sonner';
 import { ApiError } from '../lib/apiClient';
 import GoalForm from '../features/goals/components/GoalForm';
 import GoalGet from '../features/goals/components/GoalGet';
+import GradeSheetGet from '../features/goals/components/GradeSheetGet';
 import GoalGraph from '../features/goals/components/GoalGraph';
+import { useGradeSheet } from '../features/goals/hooks/userGradeSheet';
 import { useGoalData } from '../features/goals/context/GoalsContext';
 
 export default function DashboardPage() {
@@ -25,6 +27,13 @@ export default function DashboardPage() {
     priorityFilter,
     setPriorityFilter,
   } = useGoalData();
+  const {
+    gradeSheet,
+    loading: gradeSheetLoading,
+    createGradeSheetEntry,
+    updateGradeSheetEntry,
+    deleteGradeSheetEntry,
+  } = useGradeSheet();
 
   const handleToggleGoal = async (id: number, completed: boolean) => {
     try {
@@ -47,6 +56,8 @@ export default function DashboardPage() {
       toast.error(error instanceof Error ? error.message : 'Impossible de supprimer cet objectif');
     }
   };
+
+  
 
   return (
     <main className="flex flex-col w-full gap-8 w-[75vw] mx-auto">
@@ -71,6 +82,16 @@ export default function DashboardPage() {
 
       <section className="w-full h-[50vh]">
         <GoalGet goals={goals} onToggle={handleToggleGoal} onDelete={handleDeleteGoal} />
+      </section>
+
+      <section className="w-full min-h-[24rem]">
+        <GradeSheetGet
+          entries={gradeSheet}
+          loading={gradeSheetLoading}
+          onCreate={createGradeSheetEntry}
+          onUpdate={updateGradeSheetEntry}
+          onDelete={deleteGradeSheetEntry}
+        />
       </section>
     </main>
   );
