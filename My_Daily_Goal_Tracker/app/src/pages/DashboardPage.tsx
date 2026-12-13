@@ -31,6 +31,8 @@ export default function DashboardPage() {
     gradeSheet,
     loading: gradeSheetLoading,
     createGradeSheetEntry,
+    updateGradeSheetEntry,
+    deleteGradeSheetEntry,
   } = useGradeSheet();
 
   const handleToggleGoal = async (id: number, completed: boolean) => {
@@ -87,6 +89,8 @@ export default function DashboardPage() {
           entries={gradeSheet}
           loading={gradeSheetLoading}
           onCreate={createGradeSheetEntry}
+          onUpdate={updateGradeSheetEntry}
+          onDelete={deleteGradeSheetEntry}
         />
       </section>
     </main>

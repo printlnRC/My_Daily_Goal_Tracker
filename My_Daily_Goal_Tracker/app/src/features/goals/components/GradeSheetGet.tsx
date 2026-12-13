@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { gradeSheetEntrySchema } from '../schemas/gradeSheet.schemas';
 import type { CreateGradeSheetEntry, GradeSheetEntry } from '../types/gradeSheet.types';
@@ -8,10 +8,13 @@ type GradeSheetGetProps = {
 	entries: GradeSheetEntry[];
 	loading: boolean;
 	onCreate: (input: CreateGradeSheetEntry) => Promise<GradeSheetEntry>;
+	onUpdate: (id: number, input: CreateGradeSheetEntry) => Promise<GradeSheetEntry>;
+	onDelete: (id: number) => Promise<void>;
 };
 
-export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheetGetProps) {
+export default function GradeSheetGet({ entries, loading, onCreate, onUpdate, onDelete }: GradeSheetGetProps) {
 	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [editingEntry, setEditingEntry] = useState<GradeSheetEntry | null>(null);
 	const [name, setName] = useState('');
 	const [text, setText] = useState('');
 	const [formError, setFormError] = useState('');
@@ -31,7 +34,26 @@ export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheet
 	const closeModal = () => {
 		if (isSubmitting) return;
 		setIsModalOpen(false);
+		setEditingEntry(null);
+		setName('');
+		setText('');
 		setFormError('');
+	};
+
+	const openCreateModal = () => {
+		setEditingEntry(null);
+		setName('');
+		setText('');
+		setFormError('');
+		setIsModalOpen(true);
+	};
+
+	const openEditModal = (entry: GradeSheetEntry) => {
+		setEditingEntry(entry);
+		setName(entry.name);
+		setText(entry.text);
+		setFormError('');
+		setIsModalOpen(true);
 	};
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -45,16 +67,32 @@ export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheet
 
 		try {
 			setIsSubmitting(true);
-			await onCreate(parsed.data);
+			if (editingEntry) {
+				await onUpdate(editingEntry.id, parsed.data);
+				toast.success('Note modifiée.');
+			} else {
+				await onCreate(parsed.data);
+				toast.success('Note ajoutée.');
+			}
+			setIsModalOpen(false);
+			setEditingEntry(null);
 			setName('');
 			setText('');
-			setIsModalOpen(false);
-			toast.success('Note ajoutée.');
 		} catch (error) {
-			console.error('Erreur lors de la création de la note :', error);
-			setFormError(error instanceof Error ? error.message : 'Impossible d’ajouter la note.');
+			console.error('Erreur lors de l’enregistrement de la note :', error);
+			setFormError(error instanceof Error ? error.message : 'Impossible d’enregistrer la note.');
 		} finally {
 			setIsSubmitting(false);
+		}
+	};
+
+	const handleDelete = async (entry: GradeSheetEntry) => {
+		try {
+			await onDelete(entry.id);
+			toast.success('Note supprimée.');
+		} catch (error) {
+			console.error('Erreur lors de la suppression de la note :', error);
+			toast.error(error instanceof Error ? error.message : 'Impossible de supprimer la note.');
 		}
 	};
 
@@ -70,7 +108,7 @@ export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheet
 		<section className="flex flex-col gap-4">
 			<div className="flex items-center justify-between gap-4">
 				<h2 className="text-xl font-bold text-primary">Mes notes</h2>
-				<button className="btn btn-success btn-sm gap-2" onClick={() => setIsModalOpen(true)}>
+				<button className="btn btn-success btn-sm gap-2" onClick={openCreateModal}>
 					<Plus size={16} aria-hidden="true" />
 					Add note
 				</button>
@@ -89,12 +127,33 @@ export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheet
 							<p className="mt-2 flex-1 whitespace-pre-wrap break-words text-sm text-base-content/80">
 								{entry.text}
 							</p>
-							<time
-								dateTime={entry.createdAt}
-								className="mt-4 text-xs text-base-content/60"
-							>
-								{new Date(entry.createdAt).toLocaleDateString('fr-FR')}
-							</time>
+							<div className="mt-4 flex flex-wrap items-end justify-between gap-2">
+								<time dateTime={entry.createdAt} className="text-xs text-base-content/60">
+									{new Date(entry.createdAt).toLocaleDateString('fr-FR')}
+								</time>
+								<div className="flex items-center gap-1">
+									<button
+										type="button"
+										className="btn btn-ghost btn-xs gap-1"
+										aria-label={`Modifier ${entry.name}`}
+										title="Modifier"
+										onClick={() => openEditModal(entry)}
+									>
+										<Pencil size={14} aria-hidden="true" />
+										Modifier
+									</button>
+									<button
+										type="button"
+										className="btn btn-error btn-xs gap-1 red-500 hover:bg-error/90"
+										aria-label={`Supprimer ${entry.name}`}
+										title="Supprimer"
+										onClick={() => void handleDelete(entry)}
+									>
+										<Trash2 size={14} aria-hidden="true" />
+										Supprimer
+									</button>
+								</div>
+							</div>
 						</article>
 					))}
 				</div>
@@ -115,7 +174,9 @@ export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheet
 						aria-labelledby="grade-sheet-dialog-title"
 					>
 						<div className="flex items-center justify-between border-b border-base-300 px-5 py-4">
-							<h3 id="grade-sheet-dialog-title" className="text-lg font-bold">Nouvelle note</h3>
+							<h3 id="grade-sheet-dialog-title" className="text-lg font-bold">
+								{editingEntry ? 'Modifier la note' : 'Nouvelle note'}
+							</h3>
 							<button
 								type="button"
 								className="btn btn-ghost btn-sm btn-square"
@@ -135,6 +196,7 @@ export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheet
 										autoFocus
 										className="input input-bordered w-full"
 										maxLength={120}
+										required
 										value={name}
 										onChange={(event) => setName(event.target.value)}
 										placeholder="Ex. Liste de courses"
@@ -146,6 +208,7 @@ export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheet
 									<textarea
 										className="textarea textarea-bordered min-h-36 w-full resize-y"
 										maxLength={10000}
+										required
 										value={text}
 										onChange={(event) => setText(event.target.value)}
 										placeholder="Écris ce que tu veux garder en mémoire..."
@@ -156,7 +219,7 @@ export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheet
 							</div>
 							<div className="flex justify-end border-t border-base-300 px-5 py-4">
 								<button type="submit" className="btn btn-success" disabled={isSubmitting}>
-									{isSubmitting ? 'Ajout...' : 'Add'}
+									{isSubmitting ? 'Enregistrement...' : editingEntry ? 'Enregistrer' : 'Add'}
 								</button>
 							</div>
 						</form>

@@ -30,6 +30,23 @@ export function useGradeSheet() {
     return note;
   }, []);
 
+  const updateGradeSheetEntry = useCallback(async (id: number, input: CreateGradeSheetEntry) => {
+    const updatedNote = await apiRequest<GradeSheetEntry>(`notes/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    setGradeSheet((currentEntries) => currentEntries.map((entry) => (
+      entry.id === id ? updatedNote : entry
+    )));
+    return updatedNote;
+  }, []);
+
+  const deleteGradeSheetEntry = useCallback(async (id: number) => {
+    await apiRequest<void>(`notes/${id}`, { method: 'DELETE' });
+    setGradeSheet((currentEntries) => currentEntries.filter((entry) => entry.id !== id));
+  }, []);
+
   useEffect(() => {
     void refreshGradeSheet();
   }, [refreshGradeSheet]);
@@ -39,5 +56,7 @@ export function useGradeSheet() {
     loading,
     refreshGradeSheet,
     createGradeSheetEntry,
+    updateGradeSheetEntry,
+    deleteGradeSheetEntry,
   };
 }
