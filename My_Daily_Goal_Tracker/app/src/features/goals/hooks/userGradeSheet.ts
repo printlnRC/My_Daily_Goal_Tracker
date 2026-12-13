@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ApiError, apiRequest } from '../../../lib/apiClient';
-import type { GradeSheetEntry } from '../types/gradeSheet.types';
+import type { CreateGradeSheetEntry, GradeSheetEntry } from '../types/gradeSheet.types';
 
 export function useGradeSheet() {
   const [gradeSheet, setGradeSheet] = useState<GradeSheetEntry[]>([]);
@@ -20,6 +20,16 @@ export function useGradeSheet() {
     }
   }, []);
 
+  const createGradeSheetEntry = useCallback(async (input: CreateGradeSheetEntry) => {
+    const note = await apiRequest<GradeSheetEntry>('notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    setGradeSheet((currentEntries) => [note, ...currentEntries]);
+    return note;
+  }, []);
+
   useEffect(() => {
     void refreshGradeSheet();
   }, [refreshGradeSheet]);
@@ -28,5 +38,6 @@ export function useGradeSheet() {
     gradeSheet,
     loading,
     refreshGradeSheet,
+    createGradeSheetEntry,
   };
 }

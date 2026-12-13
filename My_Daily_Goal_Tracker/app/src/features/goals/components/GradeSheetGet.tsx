@@ -1,11 +1,63 @@
-import type { GradeSheetEntry } from '../types/gradeSheet.types';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { gradeSheetEntrySchema } from '../schemas/gradeSheet.schemas';
+import type { CreateGradeSheetEntry, GradeSheetEntry } from '../types/gradeSheet.types';
 
 type GradeSheetGetProps = {
 	entries: GradeSheetEntry[];
 	loading: boolean;
+	onCreate: (input: CreateGradeSheetEntry) => Promise<GradeSheetEntry>;
 };
 
-export default function GradeSheetGet({ entries, loading }: GradeSheetGetProps) {
+export default function GradeSheetGet({ entries, loading, onCreate }: GradeSheetGetProps) {
+	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [name, setName] = useState('');
+	const [text, setText] = useState('');
+	const [formError, setFormError] = useState('');
+	const [isSubmitting, setIsSubmitting] = useState(false);
+
+	useEffect(() => {
+		if (!isModalOpen) return;
+
+		function handleKeyDown(event: KeyboardEvent) {
+			if (event.key === 'Escape' && !isSubmitting) setIsModalOpen(false);
+		}
+
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
+	}, [isModalOpen, isSubmitting]);
+
+	const closeModal = () => {
+		if (isSubmitting) return;
+		setIsModalOpen(false);
+		setFormError('');
+	};
+
+	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const parsed = gradeSheetEntrySchema.safeParse({ name, text });
+
+		if (!parsed.success) {
+			setFormError(parsed.error.issues[0]?.message ?? 'Vérifie les champs.');
+			return;
+		}
+
+		try {
+			setIsSubmitting(true);
+			await onCreate(parsed.data);
+			setName('');
+			setText('');
+			setIsModalOpen(false);
+			toast.success('Note ajoutée.');
+		} catch (error) {
+			console.error('Erreur lors de la création de la note :', error);
+			setFormError(error instanceof Error ? error.message : 'Impossible d’ajouter la note.');
+		} finally {
+			setIsSubmitting(false);
+		}
+	};
+
 	if (loading) {
 		return (
 			<div className="flex min-h-40 items-center justify-center" role="status" aria-label="Chargement des notes">
@@ -16,7 +68,13 @@ export default function GradeSheetGet({ entries, loading }: GradeSheetGetProps) 
 
 	return (
 		<section className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold text-primary">Mes notes</h2>
+			<div className="flex items-center justify-between gap-4">
+				<h2 className="text-xl font-bold text-primary">Mes notes</h2>
+				<button className="btn btn-success btn-sm gap-2" onClick={() => setIsModalOpen(true)}>
+					<Plus size={16} aria-hidden="true" />
+					Add note
+				</button>
+			</div>
 
 			{entries.length === 0 ? (
 				<p className="py-8 text-center text-base-content/60">Aucune note enregistrée.</p>
@@ -39,6 +97,70 @@ export default function GradeSheetGet({ entries, loading }: GradeSheetGetProps) 
 							</time>
 						</article>
 					))}
+				</div>
+			)}
+
+			{isModalOpen && (
+				<div
+					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6"
+					role="presentation"
+					onMouseDown={(event) => {
+						if (event.target === event.currentTarget) closeModal();
+					}}
+				>
+					<div
+						className="w-full max-w-lg rounded-lg border border-base-300 bg-base-100 shadow-2xl"
+						role="dialog"
+						aria-modal="true"
+						aria-labelledby="grade-sheet-dialog-title"
+					>
+						<div className="flex items-center justify-between border-b border-base-300 px-5 py-4">
+							<h3 id="grade-sheet-dialog-title" className="text-lg font-bold">Nouvelle note</h3>
+							<button
+								type="button"
+								className="btn btn-ghost btn-sm btn-square"
+								aria-label="Fermer"
+								disabled={isSubmitting}
+								onClick={closeModal}
+							>
+								<X size={18} aria-hidden="true" />
+							</button>
+						</div>
+
+						<form onSubmit={handleSubmit}>
+							<div className="space-y-4 px-5 py-5">
+								<label className="form-control w-full">
+									<span className="label-text mb-2 font-medium">Titre</span>
+									<input
+										autoFocus
+										className="input input-bordered w-full"
+										maxLength={120}
+										value={name}
+										onChange={(event) => setName(event.target.value)}
+										placeholder="Ex. Liste de courses"
+										disabled={isSubmitting}
+									/>
+								</label>
+								<label className="form-control w-full">
+									<span className="label-text mb-2 font-medium">Contenu</span>
+									<textarea
+										className="textarea textarea-bordered min-h-36 w-full resize-y"
+										maxLength={10000}
+										value={text}
+										onChange={(event) => setText(event.target.value)}
+										placeholder="Écris ce que tu veux garder en mémoire..."
+										disabled={isSubmitting}
+									/>
+								</label>
+								{formError && <p className="text-sm text-error" role="alert">{formError}</p>}
+							</div>
+							<div className="flex justify-end border-t border-base-300 px-5 py-4">
+								<button type="submit" className="btn btn-success" disabled={isSubmitting}>
+									{isSubmitting ? 'Ajout...' : 'Add'}
+								</button>
+							</div>
+						</form>
+					</div>
 				</div>
 			)}
 		</section>

@@ -27,7 +27,11 @@ export default function DashboardPage() {
     priorityFilter,
     setPriorityFilter,
   } = useGoalData();
-  const { gradeSheet, loading: gradeSheetLoading } = useGradeSheet();
+  const {
+    gradeSheet,
+    loading: gradeSheetLoading,
+    createGradeSheetEntry,
+  } = useGradeSheet();
 
   const handleToggleGoal = async (id: number, completed: boolean) => {
     try {
@@ -79,7 +83,11 @@ export default function DashboardPage() {
       </section>
 
       <section className="w-full min-h-[24rem]">
-        <GradeSheetGet entries={gradeSheet} loading={gradeSheetLoading} />
+        <GradeSheetGet
+          entries={gradeSheet}
+          loading={gradeSheetLoading}
+          onCreate={createGradeSheetEntry}
+        />
       </section>
     </main>
   );

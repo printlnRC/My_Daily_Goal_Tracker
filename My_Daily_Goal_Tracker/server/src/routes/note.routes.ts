@@ -5,5 +5,6 @@ import { authenticateToken } from '../middlewares/auth.middleware.js';
 const router = Router();
 
 router.get('/', authenticateToken, noteController.getNotes);
+router.post('/', authenticateToken, noteController.createNote);
 
 export default router;  

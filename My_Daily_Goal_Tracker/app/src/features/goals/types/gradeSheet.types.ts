@@ -4,3 +4,8 @@ export interface GradeSheetEntry {
   text: string;
   createdAt: string;
 }
+
+export interface CreateGradeSheetEntry {
+  name: string;
+  text: string;
+}

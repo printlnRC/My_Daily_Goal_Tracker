@@ -7,4 +7,10 @@ export const noteService = {
             orderBy: { createdAt: 'desc' },
         });
     },
+
+    createNote(name: string, text: string, userId: number) {
+        return prisma.note.create({
+            data: { name, text, userId },
+        });
+    },
 };
