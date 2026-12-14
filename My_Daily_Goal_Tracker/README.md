@@ -33,6 +33,29 @@ Le nombre de réplicas est réglé manuellement : Compose ne fait pas d’auto-s
 PostgreSQL reste une instance unique, partagée par les réplicas, et peut devenir le
 prochain goulot d’étranglement.
 
+## Dépannage d’une erreur 503
+
+Juste après un redémarrage, HAProxy peut répondre temporairement `503` pendant que
+les backends démarrent et passent leur healthcheck. Vérifiez leur état :
+
+```bash
+docker compose ps
+docker compose logs --tail=80 api server
+curl -i http://localhost:5000/health
+```
+
+`/health` doit répondre `200`. Si les services `server` sont arrêtés ou unhealthy,
+consultez leurs logs puis relancez-les en conservant le nombre souhaité de réplicas :
+
+```bash
+docker compose up -d --scale server=3
+```
+
+Répétez `--scale server=3` avec les commandes `docker compose up` si vous voulez
+garder trois instances. Sans cette option, Compose peut revenir au nombre par défaut.
+Une réponse `401` sur `/api/notes` sans session est normale; ce n’est pas une erreur
+de disponibilité comme le `503`.
+
 Pour arrêter les services :
 
 ```bash
