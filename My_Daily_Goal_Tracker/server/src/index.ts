@@ -8,8 +8,7 @@ import authRoutes from './routes/auth.routes.js';
 import badgeRoutes from './routes/badge.routes.js';
 import noteRoutes from './routes/note.routes.js';
 import { getJwtSecret } from './lib/auth.js';
-
-import { startBadgeScheduler } from './lib/badgeScheduler.js';
+import prisma from './lib/prisma.js';
 
 const app = express();
 const PORT = 5000;
@@ -36,11 +35,19 @@ app.use('/api/goals', goalRoutes);
 app.use('/api/badges', badgeRoutes);
 app.use('/api/notes', noteRoutes);
 
+app.get('/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.status(200).json({ status: 'ok' });
+  } catch {
+    return res.status(503).json({ status: 'unavailable' });
+  }
+});
+
 app.get('/', (req, res) => {
   res.send('Le serveur de Goal Tracker est en ligne ! 🚀');
 });
 
 app.listen(PORT, () => {
   console.log(`Serveur démarré sur http://localhost:${PORT}`);
-  startBadgeScheduler();
 });
