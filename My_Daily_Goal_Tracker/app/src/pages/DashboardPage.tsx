@@ -13,7 +13,7 @@ import GoalForm from '../features/goals/components/GoalForm';
 import GoalGet from '../features/goals/components/GoalGet';
 import GradeSheetGet from '../features/goals/components/GradeSheetGet';
 import GoalGraph from '../features/goals/components/GoalGraph';
-import { useGradeSheet } from '../features/goals/hooks/userGradeSheet';
+import { useGradeSheet } from '../features/goals/hooks/useGradeSheet';
 import { useGoalData } from '../features/goals/context/GoalsContext';
 
 export default function DashboardPage() {
