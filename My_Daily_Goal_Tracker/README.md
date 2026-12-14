@@ -1,18 +1,43 @@
 ## Configuration du serveur
 
-Si `server/.env` n’existe pas, copiez `server/.env.example` vers `server/.env`.
-Sinon, ajoutez-y les variables manquantes sans écraser sa configuration existante.
-Renseignez `DATABASE_URL`.
-Générez un secret JWT aléatoire d’au moins 32 octets avec `openssl rand -base64 48`
-et placez le résultat dans `JWT_SECRET`. Le serveur refuse de démarrer si ce secret
-est absent ou trop court. `server/.env` est ignoré par Git : ne publiez jamais ce secret.
+Docker Compose lit les variables PostgreSQL et `JWT_SECRET` dans le fichier `.env`
+à la racine du dépôt. Générez un secret JWT d’au moins 32 octets avec
+`openssl rand -base64 48`; ne publiez jamais cette valeur. Le serveur refuse de
+démarrer si le secret est absent ou trop court.
 
 En production, configurez `CLIENT_ORIGIN` avec l’origine HTTPS exacte de l’application.
 Les sessions sont transmises dans un cookie `HttpOnly`, et non dans `localStorage`.
 
-En développement, lancez le backend avec `cd server && npm run dev` et le frontend
-avec `cd app && npm run dev`. Vite relaie les requêtes `/api` vers le backend sur le
-port 5000 ; si l’API est arrêtée, la connexion ne peut pas aboutir.
+## Mise à l’échelle avec Docker Compose
+
+Le service `server` peut être répliqué derrière HAProxy. HAProxy publie l’API sur le
+port 5000, détecte les backends via le DNS Docker et distribue les requêtes entre
+jusqu’à 10 réplicas. Le planificateur de badges tourne séparément dans un seul service.
+
+Depuis la racine du dépôt, démarrez l’application avec un serveur :
+
+```bash
+docker compose up --build -d
+```
+
+Démarrez ou redimensionnez le backend à trois réplicas :
+
+```bash
+docker compose up --build -d --scale server=3
+docker compose ps
+```
+
+Le frontend reste sur `http://localhost:5173`, l’API sur `http://localhost:5000`.
+Vérifiez la santé de l’API avec `curl http://localhost:5000/health`.
+Le nombre de réplicas est réglé manuellement : Compose ne fait pas d’auto-scaling.
+PostgreSQL reste une instance unique, partagée par les réplicas, et peut devenir le
+prochain goulot d’étranglement.
+
+Pour arrêter les services :
+
+```bash
+docker compose down
+```
 
 ## Badges hebdomadaires
 
