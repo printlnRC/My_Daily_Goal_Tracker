@@ -1,3 +1,5 @@
+name: my_daily_goal_tracker_prod
+
 services:
   web:
     build:
