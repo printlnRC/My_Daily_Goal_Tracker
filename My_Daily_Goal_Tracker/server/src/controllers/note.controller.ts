@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import type { AuthRequest } from '../middlewares/auth.middleware.js';
 import { NoteNotFoundError, noteService } from '../services/note.service.js';
 

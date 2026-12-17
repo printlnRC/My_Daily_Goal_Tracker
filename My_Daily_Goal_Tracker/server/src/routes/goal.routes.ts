@@ -11,6 +11,13 @@ import { Router } from 'express';
 import { goalController } from '../controllers/goal.controller.js';
 import { goalGraphController } from '../controllers/goalGraph.controller.js';
 import { authenticateToken } from '../middlewares/auth.middleware.js';
+import { validateBody, validateParams } from '../middlewares/validate.middleware.js';
+import {
+  createGoalSchema,
+  goalIdParamsSchema,
+  graphPriorityParamsSchema,
+  toggleGoalSchema,
+} from '../schemas/goal.schemas.js';
 
 const router = Router();
 
@@ -18,7 +25,7 @@ const router = Router();
  * * @brief Route pour créer un nouvel objectif (goal).
  * * @description Cette route reçoit une requête POST avec les données d'un nouvel objectif (texte et priorité) dans le corps de la requête. Elle utilise le contrôleur `goalController.create` pour traiter la création de l'objectif et renvoie l'objet créé en réponse.
  */
-router.post('/', authenticateToken, goalController.create);
+router.post('/', authenticateToken, validateBody(createGoalSchema), goalController.create);
 
 /**
  * * @brief Route pour récupérer tous les objectifs (goals).
@@ -30,7 +37,13 @@ router.get('/', authenticateToken, goalController.findAll);
  * * @brief Route pour mettre à jour le statut "completed"
  * * @description Cette route reçoit une requête PATCH avec l'ID d'un objectif dans les paramètres de la route. Elle utilise le contrôleur `goalController.toggle` pour basculer le statut "completed" de l'objectif et renvoie l'objet mis à jour en réponse.
  */
-router.patch('/:id', authenticateToken, goalController.toggle);
+router.patch(
+  '/:id',
+  authenticateToken,
+  validateParams(goalIdParamsSchema),
+  validateBody(toggleGoalSchema),
+  goalController.toggle,
+);
 
 /**
  * * @brief Route pour récupérer les données du graphique.
@@ -48,18 +61,28 @@ router.get('/graph/completed', authenticateToken, goalGraphController.getComplet
  * @brief Route pour récupérer les données du graphique des objectifs par priorité.
  * @description Cette route reçoit une requête GET avec la priorité dans les paramètres de la route. Elle utilise le contrôleur `goalGraphController.getNbGoalPerDayByPriority` pour récupérer les données du graphique et les renvoyer en réponse.
  */
-router.get('/graph/priority/:priority', authenticateToken, goalGraphController.getNbGoalPerDayByPriority);
+router.get(
+  '/graph/priority/:priority',
+  authenticateToken,
+  validateParams(graphPriorityParamsSchema),
+  goalGraphController.getNbGoalPerDayByPriority,
+);
 
 /**
  * @brief Route pour récupérer les données du graphique des objectifs terminés par priorité.
  * @description Cette route reçoit une requête GET avec la priorité dans les paramètres de la route. Elle utilise le contrôleur `goalGraphController.getCompletedGoalsPerDayByPriority` pour récupérer les données du graphique et les renvoyer en réponse.
  */
-router.get('/graph/completed/priority/:priority', authenticateToken, goalGraphController.getCompletedGoalsPerDayByPriority);
+router.get(
+  '/graph/completed/priority/:priority',
+  authenticateToken,
+  validateParams(graphPriorityParamsSchema),
+  goalGraphController.getCompletedGoalsPerDayByPriority,
+);
 
 /** 
  * @brief Route pour supprimer un objectif.
  * @description Cette route reçoit une requête DELETE avec l'ID d'un objectif dans les paramètres de la route. Elle utilise le contrôleur `goalController.delete` pour supprimer l'objectif et renvoie une réponse de confirmation.
  */
-router.delete('/:id', authenticateToken, goalController.delete);
+router.delete('/:id', authenticateToken, validateParams(goalIdParamsSchema), goalController.delete);
 
 export default router;
