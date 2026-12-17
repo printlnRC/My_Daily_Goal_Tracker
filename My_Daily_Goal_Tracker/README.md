@@ -73,3 +73,53 @@ manquée au redémarrage lorsqu’il possède déjà des occurrences enregistré
 Après mise à jour du schéma, sauvegardez la base puis appliquez la migration depuis le dossier
 `server` avec `npx prisma migrate deploy`. Pour Docker, exécutez cette commande dans le
 conteneur backend avant d’utiliser les routes de badges.
+
+## Déploiement en production
+
+Le fichier `docker-compose.yml` reste réservé au développement local. Il démarre Vite en mode
+développement et n’est pas destiné à être exposé sur Internet.
+
+1. Retirez les secrets des fichiers suivis par Git et faites tourner toute valeur déjà publiée.
+   Copiez `.env.production.example` vers `.env.production`, générez un mot de passe PostgreSQL
+   avec `openssl rand -hex 32` et un secret JWT avec `openssl rand -base64 48`. Réutilisez le
+   même mot de passe encodé en hexadécimal dans `POSTGRES_PASSWORD` et `DATABASE_URL`, puis
+   renseignez le domaine HTTPS dans `DOMAIN` et `CLIENT_ORIGIN`.
+2. Créez le réseau Docker partagé avec le reverse proxy TLS : `docker network create proxy`.
+   L’exemple `infra/Caddyfile.example` route le domaine vers les services `web` et `api`.
+   Les ports applicatifs ne sont pas publiés par `docker-compose.prod.yml` ; seul le reverse
+   proxy doit publier 80/443 et terminer TLS.
+3. Lancez le déploiement depuis la racine :
+
+   ```bash
+   COMPOSE_FILE=docker-compose.prod.yml COMPOSE_ENV_FILE=.env.production docker compose up --build -d
+   ```
+
+   Le service ponctuel `migrate` applique les migrations avant l’API et le planificateur.
+   Pour plusieurs instances d’API, utilisez `docker compose ... up --scale server=3 -d`.
+   Le rate limiter utilise son stockage mémoire par instance : ajoutez un stockage partagé
+   (par exemple Redis) avant de compter sur les limites d’authentification avec plusieurs
+   réplicas.
+
+### Sauvegarde et restauration PostgreSQL
+
+Une sauvegarde compressée au format PostgreSQL custom est créée avec :
+
+```bash
+./infra/backup-db.sh
+```
+
+Le script respecte les variables `COMPOSE_FILE`, `COMPOSE_ENV_FILE` et `BACKUP_DIR` pour
+adapter la commande à la production. Conservez les sauvegardes hors du serveur et testez leur
+restauration régulièrement. Pour restaurer dans la base sélectionnée par Compose, arrêtez
+d’abord l’API et le planificateur, puis lancez cette commande en remplaçant le chemin :
+
+```bash
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backups/goal_tracker_backup.dump
+```
+
+La restauration remplace les objets de la base ciblée : vérifiez soigneusement la sélection
+du projet et de l’environnement avant de l’exécuter. Pour la production, préfixez la commande
+par `COMPOSE_FILE=docker-compose.prod.yml COMPOSE_ENV_FILE=.env.production`.
+
+Le pipeline GitHub Actions `.github/workflows/ci.yml` valide le schéma Prisma, les types, le
+lint et les builds frontend/backend à chaque push et pull request.

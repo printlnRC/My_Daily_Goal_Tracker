@@ -1,7 +1,9 @@
 services:
   # Le site web (le code)
   app:
-    build: ./app
+    build:
+      context: ./app
+      target: development
     tty: true 
     stdin_open: true
     command: npm run dev
@@ -17,7 +19,9 @@ services:
       - api
 
   server: # BACKEND
-    build: ./server
+    build:
+      context: ./server
+      target: development
     expose:
       - "5000"
     volumes:
@@ -38,7 +42,9 @@ services:
     restart: unless-stopped
 
   scheduler:
-    build: ./server
+    build:
+      context: ./server
+      target: development
     command: npm run scheduler
     volumes:
       - ./server:/server

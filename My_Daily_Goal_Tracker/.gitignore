@@ -23,9 +23,14 @@ dist-ssr
 *.sln
 *.sw?
 
-# very important
-.env
+# Environment files (keep example templates tracked)
+/.env
+/server/.env
+/app/.env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+.env.production
+.env.prod
+/backups/

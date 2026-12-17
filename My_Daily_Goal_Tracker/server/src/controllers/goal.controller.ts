@@ -9,7 +9,7 @@
  * @license MIT
 */
 
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { GoalNotFoundError, goalService } from '../services/goal.service.js';
 import type { AuthRequest } from '../middlewares/auth.middleware.js';
 

@@ -2,6 +2,10 @@ import prisma from '../src/lib/prisma.js';
 import bcrypt from 'bcrypt';
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('The development seed is disabled in production.');
+  }
+
   const email = 'admin@goaltracker.local';
   const password = 'admin123';
   const name = 'note de test';
